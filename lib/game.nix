@@ -79,6 +79,14 @@ let
       default = false;
       description = "Show the frame rate over the game, drawn by gamescope with MangoHud.";
     };
+    grabCursor = mkOption {
+      type = types.bool;
+      default = false;
+      description = ''
+        Keep the mouse inside the game, for games that scroll at the screen edges.
+        gamescope then always passes on relative mouse movement.
+      '';
+    };
     resolution = mkOption {
       type = types.strMatching "native|[0-9]+x[0-9]+";
       default = "native";
@@ -125,6 +133,7 @@ let
       usesInstall -> game.install != null
     ) "${game.id}: configs with root \"install\" need the install option";
     assert lib.assertMsg (game.fpsCounter -> game.gamescope) "${game.id}: fpsCounter needs gamescope";
+    assert lib.assertMsg (game.grabCursor -> game.gamescope) "${game.id}: grabCursor needs gamescope";
     {
       # The game.json layout the launcher understands.
       format = 1;
@@ -138,6 +147,7 @@ let
         gamescope
         ;
       fps_counter = game.fpsCounter;
+      grab_cursor = game.grabCursor;
       resolution = parseResolution game.resolution;
       install = if game.install == null then null else "${game.install}";
       configs = map (config: {

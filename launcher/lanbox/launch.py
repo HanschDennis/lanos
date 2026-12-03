@@ -40,7 +40,9 @@ class Prepared:
     cwd: Path
 
 
-def gamescope_command(native: Mode, values: dict[str, str], fps_counter: bool) -> list[str]:
+def gamescope_command(
+    native: Mode, values: dict[str, str], fps_counter: bool, grab_cursor: bool
+) -> list[str]:
     """Fullscreen at the native resolution, with the game rendering at the resolution
     it asked for; gamescope scales it, so the display never switches modes. gamescope
     draws the frame rate itself, which works whatever the game renders with."""
@@ -55,6 +57,8 @@ def gamescope_command(native: Mode, values: dict[str, str], fps_counter: bool) -
     ]  # fmt: skip
     if fps_counter:
         command.append("--mangoapp")
+    if grab_cursor:
+        command.append("--force-grab-cursor")
     return command + ["--"]
 
 
@@ -68,7 +72,7 @@ def prepare(game: Game, profile: Profile, native: Mode, where: Locations) -> Pre
 
     command = configure.render_command(game, values)
     if game.gamescope:
-        command = gamescope_command(native, values, game.fps_counter) + command
+        command = gamescope_command(native, values, game.fps_counter, game.grab_cursor) + command
     directory = Path(configure.render(game.directory, values, f"{game.id} directory"))
     return Prepared(command, configure.render_env(game, values), directory)
 
