@@ -3,7 +3,7 @@
 # with Docker").
 #
 # Usage: LANOS_CACHE=/path/to/export docker compose up -d
-#   LANOS_PORT  port the sticks use (default 5000, as in the group's library.url)
+#   LANOS_PORT  port the sticks use (default 5000, as in the library URL of the sticks)
 services:
   library:
     image: nginx:stable-alpine

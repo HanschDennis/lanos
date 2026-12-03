@@ -21,8 +21,13 @@ def instances_dir() -> Path:
 
 
 def library_url() -> str | None:
-    """The group's library, set by the system configuration; None without one."""
-    return os.environ.get("LANBOX_LIBRARY_URL") or None
+    """The group's library, set on the stick's ESP when it is flashed; None without one."""
+    url_file = _env_path("LANBOX_LIBRARY_URL_FILE", "/run/lanos/library-url")
+    try:
+        url = url_file.read_text().strip()
+    except FileNotFoundError:
+        return None
+    return url or None
 
 
 def _xdg(variable: str, fallback: str) -> Path:

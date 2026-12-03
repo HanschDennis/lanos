@@ -5,11 +5,13 @@
 # confirmation. USB SSD sticks often report themselves as non-removable, so the
 # transport is checked instead of the removable flag.
 #
-# Afterwards the SSH public key is added (see add-ssh-key.sh). Without an explicit key
+# Afterwards the stick gets the URL of the game library it installs games from (see
+# set-library.sh) and the SSH public key (see add-ssh-key.sh). Without an explicit key
 # the default ~/.ssh/lanos_ed25519.pub is used if it exists; otherwise the stick gets
 # no remote access.
 #
-# Usage: scripts/flash.sh /dev/sdX [public key file]
+# Usage: scripts/flash.sh /dev/sdX <library URL> [public key file]
+#   e.g. scripts/flash.sh /dev/sdX http://master.local:5000
 set -euo pipefail
 
 die() {
@@ -17,17 +19,19 @@ die() {
   exit 1
 }
 
-[[ $# -eq 1 || $# -eq 2 ]] || die "usage: $0 /dev/sdX [public key file]"
+[[ $# -eq 2 || $# -eq 3 ]] || die "usage: $0 /dev/sdX <library URL> [public key file]"
 dev=$1
+url=$2
 default_key="$HOME/.ssh/lanos_ed25519.pub"
-key=${2:-$default_key}
+key=${3:-$default_key}
 repo=$(cd "$(dirname "$0")/.." && pwd)
 image_dir="$repo/result-image"
 image="$image_dir/lanos.img"
 bmap="$image_dir/lanos.bmap"
 
 [[ -f $image ]] || die "no image at $image, build it first: nix build .#image -o result-image"
-[[ $# -eq 1 || -f $key ]] || die "no public key at $key"
+[[ $url =~ ^https?://[^[:space:]]+$ ]] || die "$url is not an http:// or https:// URL"
+[[ $# -eq 2 || -f $key ]] || die "no public key at $key"
 [[ -b $dev ]] || die "$dev is not a block device"
 [[ $(lsblk -dno TYPE "$dev") == disk ]] || die "$dev is not a whole disk"
 [[ $(lsblk -dno TRAN "$dev") == usb ]] || die "$dev is not attached via USB"
@@ -52,6 +56,7 @@ keepalive=$!
 trap 'kill "$keepalive" 2> /dev/null' EXIT
 
 sudo "$bmaptool" copy --bmap "$bmap" "$image" "$dev"
+"$repo/scripts/set-library.sh" "$dev" "$url"
 
 if [[ -f $key ]]; then
   "$repo/scripts/add-ssh-key.sh" "$dev" "$key"

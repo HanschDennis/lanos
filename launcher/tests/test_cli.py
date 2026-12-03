@@ -19,7 +19,7 @@ class FakeDialogs:
 def isolated(monkeypatch, tmp_path):
     monkeypatch.setenv("XDG_CONFIG_HOME", str(tmp_path / "config"))
     monkeypatch.setenv("LANBOX_PACKAGES", str(tmp_path / "packages"))
-    monkeypatch.delenv("LANBOX_LIBRARY_URL", raising=False)
+    monkeypatch.setenv("LANBOX_LIBRARY_URL_FILE", str(tmp_path / "library-url"))
 
 
 def use_dialogs(monkeypatch, answers):

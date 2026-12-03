@@ -3,7 +3,7 @@
 # "Serving the library with Docker").
 #
 # Usage: LANOS_LIBRARY=/path/to/library docker compose up -d
-#   LANOS_PORT  port the sticks use (default 5000, as in the group's library.url)
+#   LANOS_PORT  port the sticks use (default 5000, as in the library URL of the sticks)
 #   LANOS_USER  owner of the library store as uid:gid (default 1000:100)
 services:
   library:

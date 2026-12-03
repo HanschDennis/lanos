@@ -1,6 +1,9 @@
 # Running games on the stick: the launcher, gamescope, and where games come from. Games
 # are Nix store paths installed from the group's library, which the stick reaches over
 # the LAN and trusts by its signing key.
+#
+# The image names no library. scripts/set-library.sh puts its URL onto a stick's ESP
+# when it is flashed, so one image serves wherever the group meets.
 {
   config,
   lib,
@@ -10,6 +13,10 @@
 let
   cfg = config.lanos.library;
   lanbox = pkgs.callPackage ../pkgs/lanbox.nix { };
+
+  espUrlFile = "/boot/lanos/library-url";
+  urlFile = "/run/lanos/library-url";
+  nixConfFile = "/run/lanos/library.conf";
 
   # The terminal shows the download progress; the choice itself is a dialog.
   manageEntry = pkgs.makeDesktopItem {
@@ -23,18 +30,16 @@ let
   };
 in
 {
-  options.lanos.library = {
-    url = lib.mkOption {
-      type = lib.types.nullOr lib.types.str;
-      default = null;
-      example = "http://master.local:5000";
-      description = "The group's game library, served by a LANOS master.";
-    };
-    publicKey = lib.mkOption {
-      type = lib.types.nullOr lib.types.str;
-      default = null;
-      description = "Key the library signs packages with; the stick accepts no other.";
-    };
+  imports = [
+    (lib.mkRemovedOptionModule [ "lanos" "library" "url" ]
+      "The library URL is set per stick when it is flashed, see scripts/set-library.sh."
+    )
+  ];
+
+  options.lanos.library.publicKey = lib.mkOption {
+    type = lib.types.nullOr lib.types.str;
+    default = null;
+    description = "Key the library signs packages with; the stick accepts no other.";
   };
 
   config = lib.mkMerge [
@@ -55,21 +60,36 @@ in
       ];
     }
 
-    (lib.mkIf (cfg.url != null) {
-      assertions = [
-        {
-          assertion = cfg.publicKey != null;
-          message = "lanos.library.publicKey is required with lanos.library.url";
-        }
-      ];
-
+    (lib.mkIf (cfg.publicKey != null) {
       environment.systemPackages = [ manageEntry ];
-      environment.sessionVariables.LANBOX_LIBRARY_URL = cfg.url;
 
       # Only the library: a party has no internet, and the library holds the complete
-      # closure of the system and every game.
-      nix.settings.substituters = lib.mkForce [ cfg.url ];
+      # closure of the system and every game. Its URL comes from the ESP at boot; a
+      # missing include file leaves the stick without any substituter.
+      nix.settings.substituters = lib.mkForce [ ];
       nix.settings.trusted-public-keys = [ cfg.publicKey ];
+      nix.extraOptions = "!include ${nixConfFile}";
+
+      # The ESP is readable by root only, so the launcher reads a world-readable copy.
+      systemd.services.lanos-library = {
+        description = "Provide the game library URL from the ESP";
+        wantedBy = [
+          "multi-user.target"
+          "nix-daemon.service"
+        ];
+        before = [ "nix-daemon.service" ];
+        unitConfig = {
+          ConditionPathExists = espUrlFile;
+          RequiresMountsFor = "/boot";
+        };
+        serviceConfig.Type = "oneshot";
+        script = ''
+          url=$(tr -d '[:space:]' < ${espUrlFile})
+          mkdir -p /run/lanos
+          printf '%s\n' "$url" > ${urlFile}
+          printf 'substituters = %s\n' "$url" > ${nixConfFile}
+        '';
+      };
 
       # Resolves the master's name.local without DNS on the party LAN.
       services.avahi = {

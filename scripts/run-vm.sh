@@ -7,7 +7,7 @@
 #
 # Environment:
 #   VM_IMAGE     raw image to boot (default result-image/lanos.img), e.g. a copy
-#                prepared with add-ssh-key.sh
+#                prepared with set-library.sh and add-ssh-key.sh
 #   STICK_SIZE   size of the virtual stick (default 64G)
 #   VM_DISPLAY   QEMU display (default gtk, e.g. "none")
 #   VM_SSH_PORT  host port forwarded to the stick's SSH port (default 2222)

@@ -46,11 +46,17 @@ ssh-keygen -t ed25519 -f ~/.ssh/lanos_ed25519 -C lanos-master
 ## Flash a stick
 
 ```sh
-scripts/flash.sh /dev/sdX [public key file]
+scripts/flash.sh /dev/sdX <library URL> [public key file]
 ```
 
 The script only writes to unmounted, USB-attached disks, asks for confirmation and
-uses `sudo` for the write itself. Afterwards it adds the SSH public key
+uses `sudo` for the write itself. The library URL names the server the stick installs
+games from, e.g. `http://master.local:5000`; the image names none, so the same image
+serves wherever the group meets. To point an already flashed stick at another library,
+run `scripts/set-library.sh /dev/sdX <library URL>`; the stick uses it from its next
+boot.
+
+Afterwards the script adds the SSH public key
 (`~/.ssh/lanos_ed25519.pub` by default); without a key the stick has no remote access.
 To add or replace the key on an already flashed stick, run
 `scripts/add-ssh-key.sh /dev/sdX [public key file]`.
@@ -175,10 +181,10 @@ Three parts work together:
 - **LANOS** (this repository): the stick system, the launcher `lanbox`, the master
   module and tools, and `lib` for describing games. It knows how to run games, not
   which ones.
-- **A group flake**, one per LAN group: the group's games as recipes, plus where its
-  library is. A recipe holds everything about a game except its files, and pins those
-  files by hash, so a game's config and files always belong together. Recipes contain
-  no game data.
+- **A group flake**, one per LAN group: the group's games as recipes, plus the key its
+  library signs with. A recipe holds everything about a game except its files, and
+  pins those files by hash, so a game's config and files always belong together.
+  Recipes contain no game data.
 - **A library**, one per group: a Nix store on the master, typically the organizer's
   laptop, holding the game files imported from installs the group owns, the built game
   packages and the stick system. The master serves it on the LAN as a signed binary
@@ -197,7 +203,7 @@ nix flake init -t github:acidg/lanos#group
 ```
 
 Create the library's signing key on the master and put the public key into
-`flake.nix`, together with the master's hostname:
+`flake.nix`:
 
 ```sh
 nix key generate-secret --key-name lanos-our-group-1 > /path/to/library/keys/library.secret
@@ -205,7 +211,8 @@ nix key convert-secret-to-public < /path/to/library/keys/library.secret
 ```
 
 Sticks for the group are built from the group flake (`nix build .#image`), so they
-know the library and trust only its key. Flash them as described above.
+trust only the library's key. Flash them as described above, with the URL of the
+master.
 
 ### Running the master
 
@@ -243,7 +250,7 @@ lanos-push lanbox-xxxxxx cs16 [game ...]
 ### Serving the library with Docker
 
 Without the master module, Docker serves the library. Both variants listen on port 5000;
-`library.url` in the group flake must name the server.
+the library URL given when flashing a stick must name the server.
 
 **The library store** (`docker/store/`), on the machine that holds it: harmonia and nginx
 serve it as the master module does. Build and load the image once, then start it:
@@ -305,7 +312,8 @@ modules/                clock, graphics (boot menu GPU entries), locale (languag
 lib/                    mkGame, gameFiles and mkGroup for group flakes
 launcher/               lanbox, the game launcher (Python)
 pkgs/                   Nix packages of the launcher and the master tools
-scripts/                flash.sh, add-ssh-key.sh, update-stick.sh, run-vm.sh,
+scripts/                flash.sh, set-library.sh, add-ssh-key.sh,
+                        write-to-esp.sh, update-stick.sh, run-vm.sh,
                         lanos-import, lanos-publish, lanos-push
 docker/                 Docker setups serving a library store (store/) or an export (export/)
 templates/group/        Starting point for a group flake

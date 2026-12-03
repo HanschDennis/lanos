@@ -9,8 +9,6 @@
       inherit self;
       name = "my-group";
       library = {
-        # The master's hostname on the party LAN, see the LANOS README.
-        url = "http://my-master.local:5000";
         # Output of `nix key convert-secret-to-public` for the library's signing key.
         publicKey = "my-group-1:replace-me";
       };

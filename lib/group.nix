@@ -1,11 +1,12 @@
-# Everything a LAN group needs from its own flake: the stick system pointed at the
+# Everything a LAN group needs from its own flake: the stick system trusting the
 # group's library, the game packages, and the library index the master publishes.
 { nixpkgs, lanos }:
 {
   # The group flake itself; its revision is published with the library.
   self,
   name,
-  # Where sticks find the library: { url = "http://master.local:5000"; publicKey = "..."; }
+  # The key the library signs with: { publicKey = "..."; }. Sticks get the library URL
+  # when they are flashed.
   library,
   # Game recipes: files of the form `{ lanos, ... }: lanos.mkGame { ... }`, called like
   # nixpkgs packages.
