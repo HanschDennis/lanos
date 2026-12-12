@@ -72,3 +72,14 @@ def test_menu_has_one_entry_per_installed_game(packages, tmp_path):
     entry = (applications / "lanbox-cs16.desktop").read_text()
     assert "Name=Counter-Strike 1.6\n" in entry
     assert "Exec=lanbox run cs16\n" in entry
+
+
+def test_entries_use_the_games_icon(packages, tmp_path):
+    write_package(packages, id="cs16", name="Counter-Strike 1.6", icon="/nix/store/x-cs16-icon.png")
+    write_package(packages, id="plain", name="Plain")
+
+    library.update_menu(packages, tmp_path / "applications")
+
+    cs16 = (tmp_path / "applications" / "lanbox-cs16.desktop").read_text()
+    assert "Icon=/nix/store/x-cs16-icon.png\n" in cs16
+    assert "Icon=applications-games\n" in (tmp_path / "applications" / "lanbox-plain.desktop").read_text()
